@@ -5,7 +5,7 @@ import Sidebar from "../../components/sidebar";
 import { Paginated } from "../../components/Pagination";
 import { API_URL } from "../../config";
 
-const navItems = ["Dashboard", "Household Registration", "Reports", "Settings"];
+const navItems = ["Dashboard", "Household Registration", "Reports"];
 
 // Remembers the selected page/tab in sessionStorage so a browser refresh
 // keeps you where you were instead of jumping back to "Dashboard". The
@@ -33,17 +33,25 @@ function usePersistedChoice(key, fallback, isValid) {
 }
 
 const sectionInfo = (barangay) => ({
-  "Dashboard": { title: "Purok President Dashboard", subtitle: `Overview of household registrations awaiting your review${barangay ? ` — Brgy. ${barangay}` : ""}` },
-  "Household Registration": { title: "Household Registration Review", subtitle: `Verify household submissions${barangay ? ` from Brgy. ${barangay}` : ""}, then approve to forward to Barangay Staff` },
-  "Reports": { title: "Reports", subtitle: `Registration activity for ${barangay ? `Brgy. ${barangay}` : "your Purok"}` },
-  "Settings": { title: "Settings", subtitle: "Manage your Purok President account preferences" },
+  Dashboard: {
+    title: "Purok President Dashboard",
+    subtitle: `Overview of household registrations awaiting your review${barangay ? ` — Brgy. ${barangay}` : ""}`,
+  },
+  "Household Registration": {
+    title: "Household Registration Review",
+    subtitle: `Verify household submissions${barangay ? ` from Brgy. ${barangay}` : ""}, then approve to forward to Barangay Staff`,
+  },
+  Reports: {
+    title: "Reports",
+    subtitle: `Registration activity for ${barangay ? `Brgy. ${barangay}` : "your Purok"}`,
+  },
 });
 
 const FLAG_CLASS = {
-  "PWD": "flag-pwd",
+  PWD: "flag-pwd",
   "4Ps": "flag-4ps",
-  "Pregnant": "flag-pregnant",
-  "Elderly": "flag-elderly",
+  Pregnant: "flag-pregnant",
+  Elderly: "flag-elderly",
   "Child<5": "flag-child5",
 };
 
@@ -56,7 +64,13 @@ const STATUS_LABEL = {
 function CheckIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-      <path d="M20 6 9 17l-5-5" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M20 6 9 17l-5-5"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -64,7 +78,13 @@ function CheckIcon() {
 function XIcon() {
   return (
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-      <path d="M18 6 6 18M6 6l12 12" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M18 6 6 18M6 6l12 12"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -76,9 +96,18 @@ function ChevronIcon({ open }) {
       height="15"
       viewBox="0 0 24 24"
       fill="none"
-      style={{ transform: open ? "rotate(180deg)" : "none", transition: "0.2s" }}
+      style={{
+        transform: open ? "rotate(180deg)" : "none",
+        transition: "0.2s",
+      }}
     >
-      <path d="M6 9l6 6 6-6" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M6 9l6 6 6-6"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -86,36 +115,72 @@ function ChevronIcon({ open }) {
 function MapPinIcon() {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-      <path d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z" stroke="currentColor" strokeWidth="1.75" />
-      <circle cx="12" cy="9" r="2.25" stroke="currentColor" strokeWidth="1.75" />
+      <path
+        d="M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12Z"
+        stroke="currentColor"
+        strokeWidth="1.75"
+      />
+      <circle
+        cx="12"
+        cy="9"
+        r="2.25"
+        stroke="currentColor"
+        strokeWidth="1.75"
+      />
     </svg>
   );
 }
 
 function HouseholdCard({ household, expanded, onToggle, onApprove, onReject }) {
-  const head = household.members.find((m) => m.relation === "Head") || household.members[0];
+  const head =
+    household.members.find((m) => m.relation === "Head") ||
+    household.members[0];
 
   return (
     <div className="household-card">
       <div className="household-header">
         <div className="household-avatar">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-            <circle cx="10" cy="7" r="4" stroke="currentColor" strokeWidth="1.75" />
-            <path d="M17.5 3.5a4 4 0 0 1 0 7.5M22 21v-2a4 4 0 0 0-3-3.87" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+            <path
+              d="M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
+            <circle
+              cx="10"
+              cy="7"
+              r="4"
+              stroke="currentColor"
+              strokeWidth="1.75"
+            />
+            <path
+              d="M17.5 3.5a4 4 0 0 1 0 7.5M22 21v-2a4 4 0 0 0-3-3.87"
+              stroke="currentColor"
+              strokeWidth="1.75"
+              strokeLinecap="round"
+            />
           </svg>
         </div>
 
         <div className="household-info">
           <div className="household-title-row">
-            <span className="household-name">{household.family_name} Family</span>
+            <span className="household-name">
+              {household.family_name} Family
+            </span>
             <span className="household-gaid">{household.id}</span>
             {household.flags.map((flag) => (
-              <span key={flag} className={`flag-badge ${FLAG_CLASS[flag] || ""}`}>{flag}</span>
+              <span
+                key={flag}
+                className={`flag-badge ${FLAG_CLASS[flag] || ""}`}
+              >
+                {flag}
+              </span>
             ))}
           </div>
           <p className="household-meta">
-            Head: {head.name} · {household.members.length} members · {household.address}
+            Head: {head.name} · {household.members.length} members ·{" "}
+            {household.address}
           </p>
           <p className="household-submitted">Submitted {household.submitted}</p>
         </div>
@@ -123,19 +188,33 @@ function HouseholdCard({ household, expanded, onToggle, onApprove, onReject }) {
         <div className="household-actions">
           {household.status === "pending" ? (
             <>
-              <button type="button" className="btn-review" onClick={() => onToggle(household.id)}>
+              <button
+                type="button"
+                className="btn-review"
+                onClick={() => onToggle(household.id)}
+              >
                 <ChevronIcon open={expanded} />
                 {expanded ? "Collapse" : "Review"}
               </button>
-              <button type="button" className="btn-approve" onClick={() => onApprove(household.id)}>
+              <button
+                type="button"
+                className="btn-approve"
+                onClick={() => onApprove(household.id)}
+              >
                 <CheckIcon /> Approve
               </button>
-              <button type="button" className="btn-reject" onClick={() => onReject(household.id)}>
+              <button
+                type="button"
+                className="btn-reject"
+                onClick={() => onReject(household.id)}
+              >
                 <XIcon /> Reject
               </button>
             </>
           ) : (
-            <span className={`status-pill status-pill-${household.status}`}>{STATUS_LABEL[household.status]}</span>
+            <span className={`status-pill status-pill-${household.status}`}>
+              {STATUS_LABEL[household.status]}
+            </span>
           )}
         </div>
       </div>
@@ -149,8 +228,18 @@ function HouseholdCard({ household, expanded, onToggle, onApprove, onReject }) {
                 <div key={m.name} className="member-row">
                   <div className="member-avatar">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                      <circle cx="12" cy="8" r="4" stroke="currentColor" strokeWidth="1.75" />
-                      <path d="M4 20c0-3.314 3.582-6 8-6s8 2.686 8 6" stroke="currentColor" strokeWidth="1.75" />
+                      <circle
+                        cx="12"
+                        cy="8"
+                        r="4"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                      />
+                      <path
+                        d="M4 20c0-3.314 3.582-6 8-6s8 2.686 8 6"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                      />
                     </svg>
                   </div>
                   <div>
@@ -194,7 +283,9 @@ function HouseholdCard({ household, expanded, onToggle, onApprove, onReject }) {
               </div>
               <div className="details-row">
                 <dt>Priority flags</dt>
-                <dd>{household.flags.length ? household.flags.join(", ") : "None"}</dd>
+                <dd>
+                  {household.flags.length ? household.flags.join(", ") : "None"}
+                </dd>
               </div>
             </dl>
 
@@ -202,7 +293,8 @@ function HouseholdCard({ household, expanded, onToggle, onApprove, onReject }) {
               <div className="mini-map">
                 <div className="mini-map-pin" />
                 <span className="mini-map-coord">
-                  <MapPinIcon /> {household.gps_lat.toFixed(4)}°N, {household.gps_lng.toFixed(4)}°E
+                  <MapPinIcon /> {household.gps_lat.toFixed(4)}°N,{" "}
+                  {household.gps_lng.toFixed(4)}°E
                 </span>
               </div>
             )}
@@ -221,14 +313,21 @@ function ConfirmModal({ action, onConfirm, onCancel, isSubmitting }) {
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true">
       <div className="modal-box">
-        <h3>{isApprove ? "Approve this household?" : "Reject this household?"}</h3>
+        <h3>
+          {isApprove ? "Approve this household?" : "Reject this household?"}
+        </h3>
         <p>
           {isApprove
             ? `${action.familyName} Family will be marked approved and forwarded to Barangay Staff for final confirmation.`
             : `${action.familyName} Family will be flagged for info issues and sent back for correction.`}
         </p>
         <div className="modal-actions">
-          <button type="button" className="modal-btn-cancel" onClick={onCancel} disabled={isSubmitting}>
+          <button
+            type="button"
+            className="modal-btn-cancel"
+            onClick={onCancel}
+            disabled={isSubmitting}
+          >
             Cancel
           </button>
           <button
@@ -237,7 +336,11 @@ function ConfirmModal({ action, onConfirm, onCancel, isSubmitting }) {
             onClick={onConfirm}
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Please wait…" : isApprove ? "Yes, Approve" : "Yes, Reject"}
+            {isSubmitting
+              ? "Please wait…"
+              : isApprove
+                ? "Yes, Approve"
+                : "Yes, Reject"}
           </button>
         </div>
       </div>
@@ -265,11 +368,6 @@ function PurokDashboard() {
     e.preventDefault();
     setReportFormError("");
 
-    if (!reportForm.title.trim() || !reportForm.content.trim()) {
-      setReportFormError("Title and content are required.");
-      return;
-    }
-
     setIsSubmittingReport(true);
     try {
       // The server builds the PDF (your title + content on top, then the
@@ -282,7 +380,9 @@ function PurokDashboard() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        setReportFormError(data.message || "Could not generate this report. Please try again.");
+        setReportFormError(
+          data.message || "Could not generate this report. Please try again.",
+        );
         return;
       }
 
@@ -306,13 +406,21 @@ function PurokDashboard() {
     }
   };
 
-  const [activeItem, setActiveItem] = usePersistedChoice("geoaid_purok_page", "Dashboard", (v) => v in sectionInfo(""));
+  const [activeItem, setActiveItem] = usePersistedChoice(
+    "geoaid_purok_page",
+    "Dashboard",
+    (v) => v in sectionInfo(""),
+  );
   const [dashboardData, setDashboardData] = useState(null);
   const [households, setHouseholds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const [activeTab, setActiveTab] = usePersistedChoice("geoaid_purok_tab", "pending", (v) => ["pending", "approved", "rejected"].includes(v));
+  const [activeTab, setActiveTab] = usePersistedChoice(
+    "geoaid_purok_tab",
+    "pending",
+    (v) => ["pending", "approved", "rejected"].includes(v),
+  );
   const [expandedId, setExpandedId] = useState(null);
   const [toast, setToast] = useState(null);
   const [pendingAction, setPendingAction] = useState(null); // { id, type, familyName }
@@ -327,7 +435,7 @@ function PurokDashboard() {
     const fetchDashboard = async () => {
       try {
         const response = await fetch(
-          `${API_URL}/api/purok/dashboard/?username=${encodeURIComponent(username)}`
+          `${API_URL}/api/purok/dashboard/?username=${encodeURIComponent(username)}`,
         );
 
         const data = await response.json();
@@ -387,28 +495,34 @@ function PurokDashboard() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: pendingAction.type, username }),
-        }
+        },
       );
 
       const data = await response.json().catch(() => ({}));
 
       if (!response.ok || !data.success) {
-        showToast(data.message || "Could not update this household. Please try again.");
+        showToast(
+          data.message || "Could not update this household. Please try again.",
+        );
         return;
       }
 
       setHouseholds((prev) =>
-        prev.map((h) => (h.id === pendingAction.id ? { ...h, status: data.status } : h))
+        prev.map((h) =>
+          h.id === pendingAction.id ? { ...h, status: data.status } : h,
+        ),
       );
       setExpandedId(null);
       showToast(
         pendingAction.type === "approve"
           ? `${pendingAction.familyName} Family approved and forwarded to Barangay Staff`
-          : `${pendingAction.familyName} Family flagged for info issues`
+          : `${pendingAction.familyName} Family flagged for info issues`,
       );
     } catch (err) {
       console.error(err);
-      showToast("Unable to connect to the server. Make sure the Django backend is running.");
+      showToast(
+        "Unable to connect to the server. Make sure the Django backend is running.",
+      );
     } finally {
       setIsReviewing(false);
       setPendingAction(null);
@@ -454,6 +568,7 @@ function PurokDashboard() {
       <Sidebar
         role="Purok President Portal"
         navItems={navItems}
+        badges={{ "Household Registration": counts.pending }}
         activeItem={activeItem}
         onNavItemClick={setActiveItem}
       />
@@ -494,8 +609,12 @@ function PurokDashboard() {
               </article>
 
               <article className="stat-card stat-info">
-                <span className="stat-value">{dashboardData?.total_households ?? 0}</span>
-                <span className="stat-label">Total {dashboardData?.purok} Households</span>
+                <span className="stat-value">
+                  {dashboardData?.total_households ?? 0}
+                </span>
+                <span className="stat-label">
+                  Total {dashboardData?.purok} Households
+                </span>
               </article>
             </section>
 
@@ -503,13 +622,15 @@ function PurokDashboard() {
               <article className="panel">
                 <h2>Your role</h2>
                 <p className="panel-note">
-                  Review household registrations from {dashboardData?.purok}, {dashboardData?.barangay}. Verify
-                  that household info and member details are accurate, then approve to forward to Barangay Staff
-                  for final confirmation.
+                  Review household registrations from {dashboardData?.purok},{" "}
+                  {dashboardData?.barangay}. Verify that household info and
+                  member details are accurate, then approve to forward to
+                  Barangay Staff for final confirmation.
                 </p>
                 {dashboardData?.unregistered_households > 0 && (
                   <p className="panel-note">
-                    {dashboardData.unregistered_households} households in your Purok are still unregistered.
+                    {dashboardData.unregistered_households} households in your
+                    Purok are still unregistered.
                   </p>
                 )}
               </article>
@@ -522,16 +643,20 @@ function PurokDashboard() {
                   dashboardData.purok_info.estimated_time) ? (
                   <>
                     {dashboardData.purok_info.route_description && (
-                      <p className="panel-note">{dashboardData.purok_info.route_description}</p>
+                      <p className="panel-note">
+                        {dashboardData.purok_info.route_description}
+                      </p>
                     )}
                     <p className="panel-note">
-                      Distance: {dashboardData.purok_info.route_distance || "—"} · Estimated time:{" "}
+                      Distance: {dashboardData.purok_info.route_distance || "—"}{" "}
+                      · Estimated time:{" "}
                       {dashboardData.purok_info.estimated_time || "—"}
                     </p>
                   </>
                 ) : (
                   <p className="panel-note">
-                    No route has been set for {dashboardData?.purok || "this purok"} yet. It can be added
+                    No route has been set for{" "}
+                    {dashboardData?.purok || "this purok"} yet. It can be added
                     in the admin site under Puroks.
                   </p>
                 )}
@@ -540,10 +665,18 @@ function PurokDashboard() {
               <article className="panel">
                 <h2>Quick Actions</h2>
                 <div className="action-grid">
-                  <button type="button" className="action-btn" onClick={() => setActiveItem("Household Registration")}>
+                  <button
+                    type="button"
+                    className="action-btn"
+                    onClick={() => setActiveItem("Household Registration")}
+                  >
                     Review Pending Registrations
                   </button>
-                  <button type="button" className="action-btn" onClick={() => setActiveItem("Reports")}>
+                  <button
+                    type="button"
+                    className="action-btn"
+                    onClick={() => setActiveItem("Reports")}
+                  >
                     Generate Report
                   </button>
                 </div>
@@ -562,7 +695,12 @@ function PurokDashboard() {
                   className={`subtab ${activeTab === tab ? "active" : ""}`}
                   onClick={() => setActiveTab(tab)}
                 >
-                  {tab === "pending" ? "Pending Review" : tab === "approved" ? "Approved" : "Rejected"} ({counts[tab]})
+                  {tab === "pending"
+                    ? "Pending Review"
+                    : tab === "approved"
+                      ? "Approved"
+                      : "Rejected"}{" "}
+                  ({counts[tab]})
                 </button>
               ))}
             </div>
@@ -571,20 +709,22 @@ function PurokDashboard() {
               {visibleHouseholds.length === 0 && (
                 <p className="empty-state">No households in this list yet.</p>
               )}
-              <Paginated items={visibleHouseholds} resetKey={activeTab}>{(pageHouseholds) => (
-              <>
-              {pageHouseholds.map((h) => (
-                <HouseholdCard
-                  key={h.id}
-                  household={h}
-                  expanded={expandedId === h.id}
-                  onToggle={toggleExpand}
-                  onApprove={requestApprove}
-                  onReject={requestReject}
-                />
-              ))}
-              </>
-              )}</Paginated>
+              <Paginated items={visibleHouseholds} resetKey={activeTab}>
+                {(pageHouseholds) => (
+                  <>
+                    {pageHouseholds.map((h) => (
+                      <HouseholdCard
+                        key={h.id}
+                        household={h}
+                        expanded={expandedId === h.id}
+                        onToggle={toggleExpand}
+                        onApprove={requestApprove}
+                        onReject={requestReject}
+                      />
+                    ))}
+                  </>
+                )}
+              </Paginated>
             </div>
           </section>
         )}
@@ -593,8 +733,15 @@ function PurokDashboard() {
           <section className="content-grid">
             <article className="panel">
               <h2>Generate Report</h2>
-              <form onSubmit={handleGenerateReport} style={{ display: "grid", gap: 14 }}>
-                {reportFormError && <p style={{ color: "#b42318", margin: 0 }}>{reportFormError}</p>}
+              <form
+                onSubmit={handleGenerateReport}
+                style={{ display: "grid", gap: 14 }}
+              >
+                {reportFormError && (
+                  <p style={{ color: "#b42318", margin: 0 }}>
+                    {reportFormError}
+                  </p>
+                )}
 
                 <div style={{ display: "grid", gap: 6 }}>
                   <label htmlFor="report_title">Title</label>
@@ -602,7 +749,9 @@ function PurokDashboard() {
                     id="report_title"
                     type="text"
                     value={reportForm.title}
-                    onChange={(e) => handleReportFieldChange("title", e.target.value)}
+                    onChange={(e) =>
+                      handleReportFieldChange("title", e.target.value)
+                    }
                     placeholder="e.g. Weekly Relief & Vulnerability Report"
                   />
                 </div>
@@ -613,26 +762,26 @@ function PurokDashboard() {
                     id="report_content"
                     rows={5}
                     value={reportForm.content}
-                    onChange={(e) => handleReportFieldChange("content", e.target.value)}
+                    onChange={(e) =>
+                      handleReportFieldChange("content", e.target.value)
+                    }
                     placeholder="Summarize the situation, relief activity, or disaster monitoring findings…"
                   />
                 </div>
 
                 <div>
-                  <button type="submit" className="action-btn" disabled={isSubmittingReport}>
-                    {isSubmittingReport ? "Preparing PDF…" : "Generate PDF Report"}
+                  <button
+                    type="submit"
+                    className="action-btn"
+                    disabled={isSubmittingReport}
+                  >
+                    {isSubmittingReport
+                      ? "Preparing PDF…"
+                      : "Generate PDF Report"}
                   </button>
                 </div>
               </form>
             </article>
-          </section>
-        )}
-
-        {activeItem === "Settings" && (
-          <section className="panel">
-            <p className="panel-note">
-              Account settings for Purok Presidents will be available here soon.
-            </p>
           </section>
         )}
       </div>

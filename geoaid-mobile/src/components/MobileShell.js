@@ -1,74 +1,35 @@
-import {
-  View,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, StyleSheet, KeyboardAvoidingView, Platform } from "react-native";
 
-
-function MobileShell({
-  children,
-}) {
+function MobileShell({ children }) {
   return (
     <View style={styles.shell}>
-
       <KeyboardAvoidingView
         style={styles.keyboardView}
-
-        behavior={
-          Platform.OS === "ios"
-            ? "padding"
-            : undefined
-        }
-
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={0}
       >
-
-        <View style={styles.content}>
-          {children}
-        </View>
-
+        <View style={styles.content}>{children}</View>
       </KeyboardAvoidingView>
-
     </View>
   );
 }
 
-
 const styles = StyleSheet.create({
-
   shell: {
     flex: 1,
-
     width: "100%",
-
-    minWidth: 0,
-    minHeight: 0,
-
     backgroundColor: "#f5f7fa",
   },
 
-
   keyboardView: {
     flex: 1,
-
     width: "100%",
-
-    minWidth: 0,
-    minHeight: 0,
   },
-
 
   content: {
     flex: 1,
-
     width: "100%",
-
-    minWidth: 0,
-    minHeight: 0,
   },
-
 });
-
 
 export default MobileShell;

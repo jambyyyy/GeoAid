@@ -46,7 +46,6 @@ const navItems = [
   "Evacuation Centers",
   "Donations",
   "Reports",
-  "Settings",
 ];
 
 const FLAG_CLASS = {
@@ -91,10 +90,6 @@ const sectionInfo = {
   Reports: {
     title: "Reports",
     subtitle: "Relief, vulnerability, and situation reports",
-  },
-  Settings: {
-    title: "Settings",
-    subtitle: "Manage your CSWD account preferences",
   },
 };
 
@@ -536,11 +531,10 @@ function CSWDDashboard() {
       !validDestination ||
       !selectedStock ||
       !validPositiveWhole(reliefForm.quantity) ||
-      !validPurpose ||
-      !reliefForm.remarks.trim()
+      !validPurpose
     ) {
       setReliefFormError(
-        "Complete every field: barangay, destination, available finished pack, quantity, release purpose and remarks.",
+        "Complete every required field: barangay, destination, available finished pack, quantity and release purpose.",
       );
       return;
     }
@@ -867,11 +861,6 @@ function CSWDDashboard() {
     e.preventDefault();
     setReportFormError("");
 
-    if (!reportForm.title.trim() || !reportForm.content.trim()) {
-      setReportFormError("Title and content are required.");
-      return;
-    }
-
     setIsSubmittingReport(true);
     try {
       // The server builds the PDF (your title + content on top, then the
@@ -1024,8 +1013,7 @@ function CSWDDashboard() {
     selectedReleasePack &&
     validPositiveWhole(reliefForm.quantity) &&
     Number(reliefForm.quantity) <= availableReleaseQuantity &&
-    hasReleasePurpose &&
-    reliefForm.remarks.trim(),
+    hasReleasePurpose,
   );
 
   // Filtered by the selected barangay, then sorted so the highest-priority
@@ -1064,6 +1052,14 @@ function CSWDDashboard() {
       <Sidebar
         role="CSWD Panel"
         navItems={navItems}
+        badges={{
+          // Barangays with evacuees inside but no relief released yet.
+          "Relief Distribution": (dashboardData?.barangay_relief || []).filter(
+            (b) =>
+              b.households_in_evacuation > 0 &&
+              b.relief_status === "Not Yet Given",
+          ).length,
+        }}
         activeItem={activeItem}
         onNavItemClick={setActiveItem}
       />
@@ -1285,7 +1281,9 @@ function CSWDDashboard() {
                     {reliefFormCenter && (
                       <p className="panel-note">
                         {reliefFormCenter.households_in_center} household
-                        {reliefFormCenter.households_in_center === 1 ? "" : "s"}{" "}
+                        {reliefFormCenter.households_in_center === 1
+                          ? ""
+                          : "s"}{" "}
                         · {reliefFormCenter.members_in_center}{" "}
                         {reliefFormCenter.members_in_center === 1
                           ? "person"
@@ -1429,12 +1427,11 @@ function CSWDDashboard() {
 
                 <div className="donation-form-field">
                   <label htmlFor="relief_remarks">
-                    Remarks / Reason (required)
+                    Remarks / Reason (optional)
                   </label>
                   <input
                     id="relief_remarks"
                     type="text"
-                    required
                     maxLength={255}
                     value={reliefForm.remarks}
                     onChange={(e) =>
@@ -3148,14 +3145,6 @@ function CSWDDashboard() {
                 </div>
               </form>
             </article>
-          </section>
-        )}
-
-        {activeItem === "Settings" && (
-          <section className="panel">
-            <p className="panel-note">
-              Account settings for CSWD personnel will be available here soon.
-            </p>
           </section>
         )}
       </div>

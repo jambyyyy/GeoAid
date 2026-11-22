@@ -1345,8 +1345,6 @@ def cswd_record_relief(request):
 
     if not barangay_obj or not goods_type:
         return JsonResponse({"message": "Select a valid barangay and an assembled relief pack before releasing goods."}, status=400)
-    if not remarks:
-        return JsonResponse({"message": "Remarks / reason is required before a relief release can be recorded."}, status=400)
     if len(remarks) > 255:
         return JsonResponse({"message": "Remarks must be 255 characters or fewer."}, status=400)
 
@@ -1533,8 +1531,6 @@ def barangay_record_relief(request):
 
     if not household_code or not goods_type:
         return JsonResponse({"message": "Select a household and a rice, food, medicine, or water pack."}, status=400)
-    if not remarks:
-        return JsonResponse({"message": "Enter remarks before recording relief for this household."}, status=400)
     if len(remarks) > 255:
         return JsonResponse({"message": "Remarks must be 255 characters or fewer."}, status=400)
 
@@ -4671,12 +4667,17 @@ def sec_routes():
 
 def sec_written(w):
     """The title / content typed into the Generate Report form."""
-    title = Paragraph(escape(w["title"]), ParagraphStyle(
-        "wt", parent=_base, fontName="Helvetica-Bold", fontSize=15, leading=19,
-        textColor=NAVY, spaceBefore=10, spaceAfter=3))
+    out = []
+    if w["title"]:
+        out.append(Paragraph(escape(w["title"]), ParagraphStyle(
+            "wt", parent=_base, fontName="Helvetica-Bold", fontSize=15, leading=19,
+            textColor=NAVY, spaceBefore=10, spaceAfter=3)))
     meta = f"Disaster: {w['disaster']}" if w["disaster"] else ""
-    body = Paragraph(escape(w["content"]).replace("\n", "<br/>"), _base)
-    return [title] + ([_p(meta, NOTE)] if meta else []) + [Spacer(1, 5), body, Spacer(1, 6)]
+    if meta:
+        out.append(_p(meta, NOTE))
+    if w["content"]:
+        out += [Spacer(1, 5), Paragraph(escape(w["content"]).replace("\n", "<br/>"), _base)]
+    return out + [Spacer(1, 6)]
 
 
 def sec_resident(h):
@@ -4883,9 +4884,8 @@ def report_pdf(request):
         mobile = ""
         title = (data.get("title") or "").strip()
         content = (data.get("content") or "").strip()
-        if not title or not content:
-            return _pdf_cors(JsonResponse({"success": False,
-                "message": "Title and content are required."}, status=400))
+        # Title and content are optional; with neither, the PDF is just the
+        # live data for the role (same as the GET version).
         did = str(data.get("disaster_type_id") or "").strip()
         disaster_id = int(did) if did.isdigit() else None
     else:
@@ -4898,15 +4898,16 @@ def report_pdf(request):
     if err:
         return _pdf_cors(err)
 
-    if request.method == "POST":
+    if request.method == "POST" and (title or content):
         disaster = DisasterType.objects.filter(pk=disaster_id).first() if disaster_id else None
         Report.objects.create(user=ctx["user"], disaster_type=disaster,
-                              title=title[:200], content=content)
+                              title=(title or "Untitled report")[:200], content=content)
         written = {
             "title": title, "content": content,
             "disaster": disaster.disaster_type_name if disaster else "",
         }
-        fname_tag = "_" + re.sub(r"[^A-Za-z0-9]+", "_", title)[:40].strip("_")
+        if title:
+            fname_tag = "_" + re.sub(r"[^A-Za-z0-9]+", "_", title)[:40].strip("_")
 
     pdf, _title = build_report_pdf(ctx, disaster_id, written)
     fname = (f"GeoAid{fname_tag or '_' + ROLE_LABEL[ctx['role']].replace(' ', '_')}"

@@ -7,20 +7,10 @@ import RiskAreasPanel from "./RiskAreasPanel";
 import { API_URL } from "../../config";
 
 // Evacuation map for the DRRM Officer dashboard.
-//
-// Everything here comes from the database through three endpoints:
-//   GET  /api/drrm/map/                        barangays, evacuation centers, route risk levels
-//   POST /api/drrm/risk-areas/set/             flag / clear a barangay's risk level (RiskAreasPanel)
-//   POST /api/drrm/evacuation-centers/create/  register a new evacuation center
-//   POST /api/drrm/evacuation-centers/delete/  remove an evacuation center  { id }
-//
-// The map is plain Leaflet (no react-leaflet), so it doesn't depend on which
-// React version the project uses. Run `npm install leaflet` once.
 
-const DEFAULT_CENTER = [8.2286, 124.2381]; // Iligan City
-const DEFAULT_ZOOM = 12;
+const DEFAULT_CENTER = [8.2286, 124.2381];
+const DEFAULT_ZOOM = 15;
 
-// Risk levels come from evacuation_route.route_status.
 const RISK = {
   safe: { label: "Safe", color: "#16a34a" },
   low: { label: "Low", color: "#94a3b8" },
@@ -28,11 +18,22 @@ const RISK = {
   high: { label: "High", color: "#ea580c" },
   critical: { label: "Critical", color: "#dc2626" },
 };
+
 const RISK_ORDER = ["safe", "low", "medium", "high", "critical"];
-const RISK_RADIUS_M = 700; // shaded circle drawn around the barangay's map point
+const RISK_RADIUS_M = 700;
 
 const escapeHtml = (value) =>
-  String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  String(value ?? "").replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[ch],
+  );
 
 const pinSvg = (color, width, height) =>
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 24 32" style="display:block;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 20 12 20s12-11 12-20C24 5.4 18.6 0 12 0z" fill="${color}" stroke="#fff" stroke-width="1.5"/><circle cx="12" cy="12" r="4.5" fill="#fff"/></svg>`;
@@ -54,7 +55,12 @@ const pendingIcon = L.divIcon({
   iconAnchor: [13, 34],
 });
 
-const EMPTY_CENTER_FORM = { name: "", barangay: "", capacity: "", status: "open" };
+const EMPTY_CENTER_FORM = {
+  name: "",
+  barangay: "",
+  capacity: "",
+  status: "open",
+};
 
 function EvacuationMap({ onRoutesChanged }) {
   const mapElRef = useRef(null);
@@ -67,50 +73,68 @@ function EvacuationMap({ onRoutesChanged }) {
   const [loadError, setLoadError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
 
-  // ---- add evacuation center -------------------------------------------
+  // Add evacuation center
   const [addingCenter, setAddingCenter] = useState(false);
   const addingCenterRef = useRef(false);
+
   useEffect(() => {
     addingCenterRef.current = addingCenter;
   }, [addingCenter]);
 
-  const [pendingCenter, setPendingCenter] = useState(null); // {lat, lng} | null
+  const [pendingCenter, setPendingCenter] = useState(null);
   const [centerForm, setCenterForm] = useState(EMPTY_CENTER_FORM);
   const [centerSaving, setCenterSaving] = useState(false);
   const [centerError, setCenterError] = useState("");
 
-  // ---- delete evacuation center ------------------------------------------
-  const [centerToDelete, setCenterToDelete] = useState(null); // center object | null
+  // Delete evacuation center
+  const [centerToDelete, setCenterToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  // ---- load map data ------------------------------------------------------
+  // Load map data
   useEffect(() => {
     let cancelled = false;
+
     (async () => {
       try {
         const response = await fetch(`${API_URL}/api/drrm/map/`);
+
+        if (!response.ok) {
+          throw new Error(`Map API returned ${response.status}`);
+        }
+
         const data = await response.json();
+
         if (!cancelled) {
           setMapData(data);
           setLoadError("");
         }
       } catch (err) {
         console.error(err);
-        if (!cancelled) setLoadError("Unable to load map data from the server.");
+
+        if (!cancelled) {
+          setLoadError("Unable to load map data from the server.");
+        }
       }
     })();
+
     return () => {
       cancelled = true;
     };
   }, [refreshKey]);
 
-  // ---- create the Leaflet map once ---------------------------------------
+  // Create the Leaflet map
   useEffect(() => {
-    const map = L.map(mapElRef.current, { zoomControl: true }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+    const map = L.map(mapElRef.current, {
+      zoomControl: true,
+    }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      crossOrigin: true,
+      referrerPolicy: "strict-origin-when-cross-origin",
     }).addTo(map);
 
     // Stacking order: risk areas < markers.
@@ -120,17 +144,24 @@ function EvacuationMap({ onRoutesChanged }) {
     dataLayerRef.current = L.layerGroup().addTo(map);
     newCenterLayerRef.current = L.layerGroup().addTo(map);
 
-    // Clicking the map only does something while placing a new center.
+    // Clicking the map only works while placing a new center.
     map.on("click", (e) => {
       if (addingCenterRef.current) {
-        setPendingCenter({ lat: e.latlng.lat, lng: e.latlng.lng });
+        setPendingCenter({
+          lat: e.latlng.lat,
+          lng: e.latlng.lng,
+        });
       }
     });
 
-    const observer = new ResizeObserver(() => map.invalidateSize());
+    const observer = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+
     observer.observe(mapElRef.current);
 
     mapRef.current = map;
+
     return () => {
       observer.disconnect();
       map.remove();
@@ -138,30 +169,50 @@ function EvacuationMap({ onRoutesChanged }) {
     };
   }, []);
 
-  // ---- draw risk areas + evacuation centers ------------------------------
+  // Draw risk areas and evacuation centers
   useEffect(() => {
     const map = mapRef.current;
     const group = dataLayerRef.current;
+
     if (!map || !group || !mapData) return;
+
     group.clearLayers();
 
-    // Risk areas: one shaded circle per barangay, coloured by its highest risk level.
     const riskByBarangay = new Map();
+
     (mapData.risk_areas || []).forEach((a) => {
       if (a.latitude == null || a.longitude == null) return;
-      const entry = riskByBarangay.get(a.barangay) || { lat: a.latitude, lng: a.longitude, items: [] };
+
+      const entry = riskByBarangay.get(a.barangay) || {
+        lat: a.latitude,
+        lng: a.longitude,
+        items: [],
+      };
+
       entry.items.push(a);
       riskByBarangay.set(a.barangay, entry);
     });
+
     riskByBarangay.forEach((entry, barangay) => {
       const top = entry.items.reduce(
-        (best, a) => (RISK_ORDER.indexOf(a.risk_level) > RISK_ORDER.indexOf(best) ? a.risk_level : best),
-        "safe"
+        (best, a) =>
+          RISK_ORDER.indexOf(a.risk_level) > RISK_ORDER.indexOf(best)
+            ? a.risk_level
+            : best,
+        "safe",
       );
+
       const color = (RISK[top] || RISK.low).color;
+
       const lines = entry.items
-        .map((a) => `${escapeHtml((RISK[a.risk_level] || RISK.low).label)}${a.description ? " &mdash; " + escapeHtml(a.description) : ""}`)
+        .map(
+          (a) =>
+            `${escapeHtml(
+              (RISK[a.risk_level] || RISK.low).label,
+            )}${a.description ? " &mdash; " + escapeHtml(a.description) : ""}`,
+        )
         .join("<br>");
+
       L.circle([entry.lat, entry.lng], {
         pane: "evacRisk",
         radius: RISK_RADIUS_M,
@@ -171,47 +222,72 @@ function EvacuationMap({ onRoutesChanged }) {
         fillColor: color,
         fillOpacity: 0.22,
       })
-        .bindTooltip(`<strong>${escapeHtml(barangay)}</strong><br>Route risk<br>${lines}`, { sticky: true })
+        .bindTooltip(
+          `<strong>${escapeHtml(barangay)}</strong><br>Route risk<br>${lines}`,
+          { sticky: true },
+        )
         .addTo(group);
     });
 
     (mapData.centers || []).forEach((c) => {
-      L.marker([c.latitude, c.longitude], { pane: "evacMarkers", icon: centerIcon(c), bubblingMouseEvents: false })
+      L.marker([c.latitude, c.longitude], {
+        pane: "evacMarkers",
+        icon: centerIcon(c),
+        bubblingMouseEvents: false,
+      })
         .bindTooltip(
-          `<strong>${escapeHtml(c.name)}</strong><br>${escapeHtml(c.barangay)}<br>${c.occupancy}/${c.capacity || "?"} occupied` +
+          `<strong>${escapeHtml(c.name)}</strong><br>${escapeHtml(
+            c.barangay,
+          )}<br>${c.occupancy}/${c.capacity || "?"} occupied` +
             (c.eligible ? "" : `<br>${escapeHtml(c.ineligible_reason)}`) +
-            (c.approximate ? "<br><em>Location approximate (barangay center)</em>" : "")
+            (c.approximate
+              ? "<br><em>Location approximate (barangay center)</em>"
+              : ""),
         )
         .addTo(group);
     });
 
     if (!didFitRef.current) {
-      const centerPts = (mapData.centers || []).map((c) => [c.latitude, c.longitude]);
-      const pts = centerPts.length ? centerPts : (mapData.barangays || []).map((b) => [b.latitude, b.longitude]);
+      const centerPts = (mapData.centers || []).map((c) => [
+        c.latitude,
+        c.longitude,
+      ]);
+
+      const pts = centerPts.length
+        ? centerPts
+        : (mapData.barangays || []).map((b) => [b.latitude, b.longitude]);
+
       if (pts.length) {
-        map.fitBounds(L.latLngBounds(pts), { padding: [40, 40], maxZoom: 15 });
+        map.fitBounds(L.latLngBounds(pts), {
+          padding: [40, 40],
+          maxZoom: 16,
+        });
+
         didFitRef.current = true;
       }
     }
   }, [mapData]);
 
-  // ---- draw the pending "new center" pin ----------------------------------
+  // Draw the pending new-center pin
   useEffect(() => {
     const group = newCenterLayerRef.current;
+
     if (!group) return;
+
     group.clearLayers();
+
     if (pendingCenter) {
       L.marker([pendingCenter.lat, pendingCenter.lng], {
         pane: "evacMarkers",
         icon: pendingIcon,
         interactive: false,
       })
-        .bindTooltip("New evacuation center (not saved yet)", { permanent: false })
+        .bindTooltip("New evacuation center (not saved yet)")
         .addTo(group);
     }
   }, [pendingCenter]);
 
-  // ---- add-center handlers -------------------------------------------------
+  // Add-center handlers
   const startAddingCenter = () => {
     setAddingCenter(true);
     setPendingCenter(null);
@@ -228,30 +304,47 @@ function EvacuationMap({ onRoutesChanged }) {
   const handleSaveCenter = async () => {
     setCenterError("");
 
-    if (!pendingCenter) return setCenterError("Click on the map to place the pin first.");
-    if (!centerForm.name.trim()) return setCenterError("Center name is required.");
-    if (!centerForm.barangay) return setCenterError("Select the barangay this center belongs to.");
+    if (!pendingCenter) {
+      return setCenterError("Click on the map to place the pin first.");
+    }
+
+    if (!centerForm.name.trim()) {
+      return setCenterError("Center name is required.");
+    }
+
+    if (!centerForm.barangay) {
+      return setCenterError("Select the barangay this center belongs to.");
+    }
 
     setCenterSaving(true);
+
     try {
-      const response = await fetch(`${API_URL}/api/drrm/evacuation-centers/create/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: centerForm.name.trim(),
-          barangay: centerForm.barangay,
-          capacity: centerForm.capacity === "" ? null : Number(centerForm.capacity),
-          status: centerForm.status,
-          latitude: pendingCenter.lat,
-          longitude: pendingCenter.lng,
-        }),
-      });
+      const response = await fetch(
+        `${API_URL}/api/drrm/evacuation-centers/create/`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: centerForm.name.trim(),
+            barangay: centerForm.barangay,
+            capacity:
+              centerForm.capacity === "" ? null : Number(centerForm.capacity),
+            status: centerForm.status,
+            latitude: pendingCenter.lat,
+            longitude: pendingCenter.lng,
+          }),
+        },
+      );
+
       const data = await response.json();
+
       if (!response.ok || !data.success) {
-        setCenterError(data.message || "Could not save this evacuation center.");
+        setCenterError(
+          data.message || "Could not save this evacuation center.",
+        );
         return;
       }
-      // Reload map data so the new pin appears through the normal render path.
+
       setRefreshKey((k) => k + 1);
       setAddingCenter(false);
       setPendingCenter(null);
@@ -264,34 +357,53 @@ function EvacuationMap({ onRoutesChanged }) {
     }
   };
 
-  // ---- risk-area handler ---------------------------------------------------
-  // RiskAreasPanel saved (or cleared) a barangay's risk: reload the map so its
-  // circle is drawn/removed, refresh the dashboard's route list, and zoom to it.
+  // Risk-area handler
   const handleRiskChanged = ({ barangay, cleared } = {}) => {
     setRefreshKey((k) => k + 1);
-    if (onRoutesChanged) onRoutesChanged();
+
+    if (onRoutesChanged) {
+      onRoutesChanged();
+    }
+
     if (!cleared && barangay && mapRef.current) {
       const b = (mapData?.barangays || []).find((x) => x.name === barangay);
-      if (b) mapRef.current.flyTo([b.latitude, b.longitude], Math.max(mapRef.current.getZoom(), 14), { duration: 0.8 });
+
+      if (b) {
+        mapRef.current.flyTo(
+          [b.latitude, b.longitude],
+          Math.max(mapRef.current.getZoom(), 14),
+          { duration: 0.8 },
+        );
+      }
     }
   };
 
-  // ---- delete-center handler -----------------------------------------------
+  // Delete-center handler
   const handleDeleteCenter = async () => {
     if (!centerToDelete) return;
+
     setDeleting(true);
     setDeleteError("");
+
     try {
-      const response = await fetch(`${API_URL}/api/drrm/evacuation-centers/delete/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: centerToDelete.id }),
-      });
+      const response = await fetch(
+        `${API_URL}/api/drrm/evacuation-centers/delete/`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: centerToDelete.id }),
+        },
+      );
+
       const data = await response.json().catch(() => ({}));
+
       if (!response.ok || data.success === false) {
-        setDeleteError(data.message || "Could not delete this evacuation center.");
+        setDeleteError(
+          data.message || "Could not delete this evacuation center.",
+        );
         return;
       }
+
       setCenterToDelete(null);
       setRefreshKey((k) => k + 1);
     } catch (err) {
@@ -302,7 +414,11 @@ function EvacuationMap({ onRoutesChanged }) {
     }
   };
 
-  const missing = mapData?.missing_coordinates || { barangays: [], centers: [] };
+  const missing = mapData?.missing_coordinates || {
+    barangays: [],
+    centers: [],
+  };
+
   const hasBarangays = (mapData?.barangays || []).length > 0;
 
   return (
@@ -311,22 +427,29 @@ function EvacuationMap({ onRoutesChanged }) {
 
       {mapData && !hasBarangays ? (
         <div className="evac-notice evac-notice--warn">
-          <strong>No barangays have coordinates yet.</strong> The map needs a latitude/longitude for each barangay to
-          place risk areas. Run <code>python manage.py seed_map_data</code>, or fill them in under Django admin &gt;
-          Barangays.
+          <strong>No barangays have coordinates yet.</strong> The map needs a
+          latitude/longitude for each barangay to place risk areas. Run{" "}
+          <code>python manage.py seed_map_data</code>, or fill them in under
+          Django admin &gt; Barangays.
         </div>
       ) : null}
 
-      {mapData && (missing.barangays.length > 0 || missing.centers.length > 0) && hasBarangays ? (
+      {mapData &&
+      (missing.barangays.length > 0 || missing.centers.length > 0) &&
+      hasBarangays ? (
         <div className="evac-notice evac-notice--warn">
           {missing.barangays.length > 0 ? (
             <div>
-              <strong>Not on the map (no coordinates):</strong> {missing.barangays.join(", ")}. Add them in Django admin &gt; Barangays.
+              <strong>Not on the map (no coordinates):</strong>{" "}
+              {missing.barangays.join(", ")}. Add them in Django admin &gt;
+              Barangays.
             </div>
           ) : null}
+
           {missing.centers.length > 0 ? (
             <div>
-              <strong>Evacuation centers that can't be placed:</strong> {missing.centers.join(", ")}. Their barangay needs coordinates.
+              <strong>Evacuation centers that can't be placed:</strong>{" "}
+              {missing.centers.join(", ")}. Their barangay needs coordinates.
             </div>
           ) : null}
         </div>
@@ -335,21 +458,34 @@ function EvacuationMap({ onRoutesChanged }) {
       <div className="evac-map-layout">
         <div className="evac-map-stage">
           <div ref={mapElRef} className="evac-map-canvas" />
+
           <div className="evac-legend" aria-label="Map legend">
             {(mapData?.risk_areas || []).length > 0 ? (
               <div className="evac-legend-group">
                 <span className="evac-legend-title">Route risk</span>
+
                 {RISK_ORDER.map((key) => (
                   <span key={key} className="evac-legend-item">
-                    <i className="evac-legend-dot" style={{ background: RISK[key].color }} />
+                    <i
+                      className="evac-legend-dot"
+                      style={{ background: RISK[key].color }}
+                    />
                     {RISK[key].label}
                   </span>
                 ))}
               </div>
             ) : null}
+
             <div className="evac-legend-group">
-              <span className="evac-legend-item"><i className="evac-legend-square evac-legend-square--ok" />Open center</span>
-              <span className="evac-legend-item"><i className="evac-legend-square evac-legend-square--bad" />Closed / full</span>
+              <span className="evac-legend-item">
+                <i className="evac-legend-square evac-legend-square--ok" />
+                Open center
+              </span>
+
+              <span className="evac-legend-item">
+                <i className="evac-legend-square evac-legend-square--bad" />
+                Closed / full
+              </span>
             </div>
           </div>
         </div>
@@ -360,20 +496,31 @@ function EvacuationMap({ onRoutesChanged }) {
 
             {!addingCenter ? (
               <>
-                <p className="evac-hint">Register a new evacuation center by pinning its location on the map.</p>
-                <button type="button" className="action-btn drrm-submit-btn" onClick={startAddingCenter}>
+                <p className="evac-hint">
+                  Register a new evacuation center by pinning its location on
+                  the map.
+                </p>
+
+                <button
+                  type="button"
+                  className="action-btn drrm-submit-btn"
+                  onClick={startAddingCenter}
+                >
                   + Add evacuation center
                 </button>
               </>
             ) : (
               <>
                 {!pendingCenter ? (
-                  <p className="evac-empty">Click anywhere on the map to place the pin.</p>
+                  <p className="evac-empty">
+                    Click anywhere on the map to place the pin.
+                  </p>
                 ) : (
                   <>
                     <p className="evac-hint">
-                      Pin placed at {pendingCenter.lat.toFixed(5)}, {pendingCenter.lng.toFixed(5)}.
-                      Click elsewhere on the map to move it.
+                      Pin placed at {pendingCenter.lat.toFixed(5)},{" "}
+                      {pendingCenter.lng.toFixed(5)}. Click elsewhere on the map
+                      to move it.
                     </p>
 
                     <label className="form-field">
@@ -381,7 +528,12 @@ function EvacuationMap({ onRoutesChanged }) {
                       <input
                         type="text"
                         value={centerForm.name}
-                        onChange={(e) => setCenterForm((f) => ({ ...f, name: e.target.value }))}
+                        onChange={(e) =>
+                          setCenterForm((f) => ({
+                            ...f,
+                            name: e.target.value,
+                          }))
+                        }
                         placeholder="e.g. Tambacan Elementary School"
                         disabled={centerSaving}
                       />
@@ -391,12 +543,20 @@ function EvacuationMap({ onRoutesChanged }) {
                       <span className="form-label">Barangay</span>
                       <select
                         value={centerForm.barangay}
-                        onChange={(e) => setCenterForm((f) => ({ ...f, barangay: e.target.value }))}
+                        onChange={(e) =>
+                          setCenterForm((f) => ({
+                            ...f,
+                            barangay: e.target.value,
+                          }))
+                        }
                         disabled={centerSaving}
                       >
                         <option value="">Select a barangay</option>
+
                         {(mapData?.barangays || []).map((b) => (
-                          <option key={b.id} value={b.name}>{b.name}</option>
+                          <option key={b.id} value={b.name}>
+                            {b.name}
+                          </option>
                         ))}
                       </select>
                     </label>
@@ -407,7 +567,12 @@ function EvacuationMap({ onRoutesChanged }) {
                         type="number"
                         min="0"
                         value={centerForm.capacity}
-                        onChange={(e) => setCenterForm((f) => ({ ...f, capacity: e.target.value }))}
+                        onChange={(e) =>
+                          setCenterForm((f) => ({
+                            ...f,
+                            capacity: e.target.value,
+                          }))
+                        }
                         placeholder="e.g. 250"
                         disabled={centerSaving}
                       />
@@ -417,7 +582,12 @@ function EvacuationMap({ onRoutesChanged }) {
                       <span className="form-label">Status</span>
                       <select
                         value={centerForm.status}
-                        onChange={(e) => setCenterForm((f) => ({ ...f, status: e.target.value }))}
+                        onChange={(e) =>
+                          setCenterForm((f) => ({
+                            ...f,
+                            status: e.target.value,
+                          }))
+                        }
                         disabled={centerSaving}
                       >
                         <option value="open">Open</option>
@@ -427,9 +597,14 @@ function EvacuationMap({ onRoutesChanged }) {
                   </>
                 )}
 
-                {centerError ? <p className="form-error">{centerError}</p> : null}
+                {centerError ? (
+                  <p className="form-error">{centerError}</p>
+                ) : null}
 
-                <div className="modal-actions" style={{ justifyContent: "flex-start" }}>
+                <div
+                  className="modal-actions"
+                  style={{ justifyContent: "flex-start" }}
+                >
                   <button
                     type="button"
                     className="action-btn drrm-submit-btn"
@@ -438,7 +613,13 @@ function EvacuationMap({ onRoutesChanged }) {
                   >
                     {centerSaving ? "Saving…" : "Save evacuation center"}
                   </button>
-                  <button type="button" className="modal-btn-cancel" onClick={cancelAddingCenter} disabled={centerSaving}>
+
+                  <button
+                    type="button"
+                    className="modal-btn-cancel"
+                    onClick={cancelAddingCenter}
+                    disabled={centerSaving}
+                  >
                     Cancel
                   </button>
                 </div>
@@ -455,17 +636,32 @@ function EvacuationMap({ onRoutesChanged }) {
 
           <section className="panel evac-card">
             <h2>Registered centers</h2>
+
             {(mapData?.centers || []).length === 0 ? (
-              <p className="evac-empty">No evacuation centers registered yet.</p>
+              <p className="evac-empty">
+                No evacuation centers registered yet.
+              </p>
             ) : (
               <ul className="evac-route-list">
                 {(mapData?.centers || []).map((c) => (
-                  <li key={c.id} className="evac-route-option" style={{ cursor: "default" }}>
+                  <li
+                    key={c.id}
+                    className="evac-route-option"
+                    style={{ cursor: "default" }}
+                  >
                     <div className="evac-route-name">
                       {c.name}
-                      <span className={`evac-tag ${c.eligible ? "" : "evac-tag--bad"}`}>{c.eligible ? "open" : "closed"}</span>
+                      <span
+                        className={`evac-tag ${
+                          c.eligible ? "" : "evac-tag--bad"
+                        }`}
+                      >
+                        {c.eligible ? "open" : "closed"}
+                      </span>
                     </div>
+
                     <div className="evac-route-meta">{c.barangay}</div>
+
                     <div className="household-actions">
                       <button
                         type="button"
@@ -488,25 +684,44 @@ function EvacuationMap({ onRoutesChanged }) {
 
       {centerToDelete
         ? createPortal(
-        <div className="modal-overlay" style={{ zIndex: 10000 }} onClick={() => !deleting && setCenterToDelete(null)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <h3>Delete evacuation center?</h3>
-            <p>
-              "{centerToDelete.name}" will be removed from the map. This can't be undone.
-            </p>
-            {deleteError ? <p className="form-error">{deleteError}</p> : null}
-            <div className="modal-actions">
-              <button className="modal-btn-cancel" onClick={() => setCenterToDelete(null)} disabled={deleting}>
-                Cancel
-              </button>
-              <button className="modal-btn-confirm reject" onClick={handleDeleteCenter} disabled={deleting}>
-                {deleting ? "Deleting…" : "Delete"}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )
+            <div
+              className="modal-overlay"
+              style={{ zIndex: 10000 }}
+              onClick={() => !deleting && setCenterToDelete(null)}
+            >
+              <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+                <h3>Delete evacuation center?</h3>
+
+                <p>
+                  "{centerToDelete.name}" will be removed from the map. This
+                  can't be undone.
+                </p>
+
+                {deleteError ? (
+                  <p className="form-error">{deleteError}</p>
+                ) : null}
+
+                <div className="modal-actions">
+                  <button
+                    className="modal-btn-cancel"
+                    onClick={() => setCenterToDelete(null)}
+                    disabled={deleting}
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    className="modal-btn-confirm reject"
+                    onClick={handleDeleteCenter}
+                    disabled={deleting}
+                  >
+                    {deleting ? "Deleting…" : "Delete"}
+                  </button>
+                </div>
+              </div>
+            </div>,
+            document.body,
+          )
         : null}
     </div>
   );

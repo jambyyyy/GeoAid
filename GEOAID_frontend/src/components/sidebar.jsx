@@ -1,7 +1,9 @@
 import cityLogo from "../assets/images/logo.jpg";
 import "./sidebar.css";
 
-function Sidebar({ role, navItems, activeItem, onNavItemClick }) {
+// `badges` maps a nav item name to a count, e.g. { "Reports": 3 }.
+// A badge is only shown when its count is greater than 0.
+function Sidebar({ role, navItems, activeItem, onNavItemClick, badges = {} }) {
   return (
     <aside className="dashboard-sidebar">
       <div className="sidebar-brand">
@@ -22,7 +24,15 @@ function Sidebar({ role, navItems, activeItem, onNavItemClick }) {
             className={`nav-item ${item === activeItem ? "active" : ""}`}
             onClick={() => onNavItemClick && onNavItemClick(item)}
           >
-            {item}
+            <span className="nav-label">{item}</span>
+            {Number(badges[item]) > 0 && (
+              <span
+                className="nav-badge"
+                aria-label={`${badges[item]} pending`}
+              >
+                {badges[item] > 99 ? "99+" : badges[item]}
+              </span>
+            )}
           </button>
         ))}
       </nav>
