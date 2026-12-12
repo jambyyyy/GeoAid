@@ -276,6 +276,14 @@ class Household(models.Model):
         return f"{self.full_name} ({self.mobile_number})"
 
 
+def member_id_photo_path(instance, filename):
+    """Random file name so a member's ID photo URL can't be guessed."""
+    ext = (filename.rsplit(".", 1)[-1] if "." in filename else "jpg").lower()
+    if ext not in ("jpg", "jpeg", "png", "webp"):
+        ext = "jpg"
+    return f"member_ids/{uuid.uuid4().hex}.{ext}"
+
+
 class FamilyMember(models.Model):
     """A member of a Household, captured in Step 3 (Household Members)
     and flagged in Step 4 (Vulnerability Assessment). One household can
@@ -310,6 +318,15 @@ class FamilyMember(models.Model):
     # Optional profile picture
     image = models.ImageField(
         upload_to="family_members/",
+        blank=True,
+        null=True,
+    )
+
+    # Photo of this member's valid ID (government ID, school ID, etc.),
+    # uploaded at registration. The Purok President and barangay staff use
+    # it to verify the household. Required for the Head, optional for others.
+    id_photo = models.ImageField(
+        upload_to=member_id_photo_path,
         blank=True,
         null=True,
     )

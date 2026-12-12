@@ -1,6 +1,13 @@
 import { mergeResidentStyles } from "../../residentPolish";
 import { useEffect, useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+} from "react-native";
 import SelectField from "../../components/SelectField";
 import { ArrowRightIcon } from "../../components/icons";
 import { API_BASE } from "../../api";
@@ -20,7 +27,14 @@ const FALLBACK_BARANGAYS = [
 // sync as a fallback in case /register/lookups/ isn't reachable yet.
 const FALLBACK_PUROKS = {
   Mahayahay: ["Riverside Zone 1", "Riverside Zone 2", "Purok 3"],
-  Tambacan: ["Purok 1-A", "Purok 2-A", "Purok 4-B", "Purok 8", "Purok 8-A", "Purok 9"],
+  Tambacan: [
+    "Purok 1-A",
+    "Purok 2-A",
+    "Purok 4-B",
+    "Purok 8",
+    "Purok 8-A",
+    "Purok 9",
+  ],
   Abuno: ["Purok 6 (Malindawag)", "Panul-iran"],
   Hinaplanon: ["Purok Dao", "Bayug Island"],
   "Pala-o Riverside": ["Purok 15", "Zone 7 / Purok 6"],
@@ -84,7 +98,11 @@ function HouseholdStep({ initialValue, onContinue }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.form} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+    <ScrollView
+      contentContainerStyle={styles.form}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+    >
       {error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
@@ -126,31 +144,61 @@ function HouseholdStep({ initialValue, onContinue }) {
   );
 }
 
-const themedStyles = mergeResidentStyles({
-  form: { paddingBottom: 32 },
-  errorBox: { backgroundColor: "#fdecec", borderWidth: 1, borderColor: "#f5b5b5", borderRadius: 8, padding: 10, marginBottom: 12 },
-  errorText: { color: "#b42318", fontSize: 13 },
-  label: { fontSize: 13, fontWeight: "600", color: "#374151", marginBottom: 6, marginTop: 14 },
-  input: { borderWidth: 1, borderColor: "#d1d5db", borderRadius: 10, paddingHorizontal: 12, paddingVertical: 12, fontSize: 15 },
-  continueBtn: {
-    flexDirection: "row",
-    gap: 8,
-    backgroundColor: "#2563eb",
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-    justifyContent: "center",
-    marginTop: 22,
+const themedStyles = mergeResidentStyles(
+  {
+    form: { paddingBottom: 32 },
+    errorBox: {
+      backgroundColor: "#fdecec",
+      borderWidth: 1,
+      borderColor: "#f5b5b5",
+      borderRadius: 8,
+      padding: 10,
+      marginBottom: 12,
+    },
+    errorText: { color: "#b42318", fontSize: 13 },
+    label: {
+      fontSize: 13,
+      fontWeight: "600",
+      color: "#374151",
+      marginBottom: 6,
+      marginTop: 14,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: "#d1d5db",
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 12,
+      fontSize: 15,
+    },
+    continueBtn: {
+      flexDirection: "row",
+      gap: 8,
+      backgroundColor: "#2563eb",
+      borderRadius: 10,
+      paddingVertical: 14,
+      alignItems: "center",
+      justifyContent: "center",
+      marginTop: 22,
+    },
+    continueBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
   },
-  continueBtnText: { color: "#fff", fontWeight: "700", fontSize: 15 },
-}, "household");
+  "household",
+);
 
 // Always apply explicit high-contrast styles last, including when residentPolish
 // injects screen-wide variants or the device is using a dark system theme.
 const styles = StyleSheet.create({
   ...themedStyles,
   form: { ...themedStyles.form, paddingTop: 6, paddingBottom: 36 },
-  label: { ...themedStyles.label, color: "#1E293B", fontSize: 14, fontWeight: "600", marginTop: 18, marginBottom: 8 },
+  label: {
+    ...themedStyles.label,
+    color: "#1E293B",
+    fontSize: 14,
+    fontWeight: "600",
+    marginTop: 18,
+    marginBottom: 8,
+  },
   input: {
     ...themedStyles.input,
     color: "#0F172A",
@@ -162,8 +210,18 @@ const styles = StyleSheet.create({
     minHeight: 52,
     paddingHorizontal: 14,
   },
-  continueBtn: { ...themedStyles.continueBtn, backgroundColor: "#2563EB", borderRadius: 12, minHeight: 52 },
-  continueBtnText: { ...themedStyles.continueBtnText, color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  continueBtn: {
+    ...themedStyles.continueBtn,
+    backgroundColor: "#2563EB",
+    borderRadius: 12,
+    minHeight: 52,
+  },
+  continueBtnText: {
+    ...themedStyles.continueBtnText,
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "700",
+  },
   errorText: { ...themedStyles.errorText, color: "#B42318" },
 });
 

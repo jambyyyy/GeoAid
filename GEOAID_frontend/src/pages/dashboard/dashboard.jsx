@@ -5,6 +5,10 @@ import Sidebar from "../../components/sidebar";
 import { Paginated } from "../../components/Pagination";
 import { API_URL } from "../../config";
 
+// ID photos come back as a path like /media/household_ids/abc.jpg.
+const idPhotoSrc = (path) =>
+  /^https?:\/\//i.test(path) ? path : `${API_URL}${path}`;
+
 const navItems = [
   "Dashboard",
   "Household Registration",
@@ -186,6 +190,17 @@ function HouseholdCard({ household, expanded, onToggle, onConfirm, onReject }) {
     household.members.find((m) => m.relation === "Head") ||
     household.members[0];
 
+  // ID photo shown in a pop-up instead of a new browser tab.
+  const [idView, setIdView] = useState(null); // { src, name }
+  useEffect(() => {
+    if (!idView) return undefined;
+    const onKey = (e) => {
+      if (e.key === "Escape") setIdView(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [idView]);
+
   return (
     <div className="household-card">
       <div className="household-header">
@@ -306,6 +321,43 @@ function HouseholdCard({ household, expanded, onToggle, onConfirm, onReject }) {
                       {m.tag && <span className="member-tag"> · {m.tag}</span>}
                     </p>
                   </div>
+                  {m.id_photo ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setIdView({ src: idPhotoSrc(m.id_photo), name: m.name })
+                      }
+                      title="View ID"
+                      style={{
+                        marginLeft: "auto",
+                        flexShrink: 0,
+                        padding: 0,
+                        border: "none",
+                        background: "none",
+                        cursor: "zoom-in",
+                      }}
+                    >
+                      <img
+                        src={idPhotoSrc(m.id_photo)}
+                        alt={`ID of ${m.name}`}
+                        style={{
+                          width: 64,
+                          height: 44,
+                          objectFit: "cover",
+                          borderRadius: 6,
+                          border: "1px solid #e2e8f0",
+                          display: "block",
+                        }}
+                      />
+                    </button>
+                  ) : (
+                    <span
+                      className="member-meta"
+                      style={{ marginLeft: "auto", flexShrink: 0 }}
+                    >
+                      No ID
+                    </span>
+                  )}
                 </div>
               ))}
             </div>
@@ -348,6 +400,78 @@ function HouseholdCard({ household, expanded, onToggle, onConfirm, onReject }) {
                 </dd>
               </div>
             </dl>
+          </div>
+        </div>
+      )}
+
+      {idView && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setIdView(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 100,
+            padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#fff",
+              borderRadius: 14,
+              padding: 16,
+              maxWidth: "min(92vw, 760px)",
+              maxHeight: "92vh",
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+              boxShadow: "0 20px 48px rgba(15, 23, 42, 0.35)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 16,
+              }}
+            >
+              <strong style={{ fontSize: 15, color: "#111827" }}>
+                Valid ID · {idView.name}
+              </strong>
+              <button
+                type="button"
+                onClick={() => setIdView(null)}
+                style={{
+                  padding: "7px 14px",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 10,
+                  background: "#fff",
+                  color: "#475569",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Close
+              </button>
+            </div>
+            <img
+              src={idView.src}
+              alt={`ID of ${idView.name}`}
+              style={{
+                maxWidth: "100%",
+                maxHeight: "75vh",
+                objectFit: "contain",
+                borderRadius: 8,
+              }}
+            />
           </div>
         </div>
       )}
@@ -429,6 +553,8 @@ function Dashboard() {
     title: "",
     content: "",
     disaster_type_id: "",
+    date_from: "",
+    date_to: "",
   });
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportFormError, setReportFormError] = useState("");
@@ -853,6 +979,15 @@ function Dashboard() {
     e.preventDefault();
     setReportFormError("");
 
+    if (
+      reportForm.date_from &&
+      reportForm.date_to &&
+      reportForm.date_from > reportForm.date_to
+    ) {
+      setReportFormError("The start date must be on or before the end date.");
+      return;
+    }
+
     setIsSubmittingReport(true);
     try {
       // The server builds the PDF (your title + content on top, then the
@@ -882,7 +1017,13 @@ function Dashboard() {
       a.click();
       a.remove();
       URL.revokeObjectURL(url);
-      setReportForm({ title: "", content: "", disaster_type_id: "" });
+      setReportForm({
+        title: "",
+        content: "",
+        disaster_type_id: "",
+        date_from: "",
+        date_to: "",
+      });
     } catch (err) {
       console.error(err);
       setReportFormError("Unable to connect to the server.");
@@ -2297,6 +2438,32 @@ function Dashboard() {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="donation-form-field">
+                  <label htmlFor="report_date_from">Date From</label>
+                  <input
+                    id="report_date_from"
+                    type="date"
+                    value={reportForm.date_from}
+                    max={reportForm.date_to || undefined}
+                    onChange={(e) =>
+                      handleReportFieldChange("date_from", e.target.value)
+                    }
+                  />
+                </div>
+
+                <div className="donation-form-field">
+                  <label htmlFor="report_date_to">Date To</label>
+                  <input
+                    id="report_date_to"
+                    type="date"
+                    value={reportForm.date_to}
+                    min={reportForm.date_from || undefined}
+                    onChange={(e) =>
+                      handleReportFieldChange("date_to", e.target.value)
+                    }
+                  />
                 </div>
 
                 <div

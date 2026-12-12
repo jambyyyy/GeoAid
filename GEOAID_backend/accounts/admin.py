@@ -220,3 +220,15 @@ class ReliefDistributionAdmin(admin.ModelAdmin):
     )
     list_filter = ("claim_status", "barangay", "disaster_type")
     search_fields = ("tracking_number", "household__household_code", "household__full_name")
+
+
+from django.apps import apps
+
+registered_models = admin.site._registry
+
+for model in apps.get_app_config('accounts').get_models():
+    if model not in registered_models:
+        try:
+            admin.site.register(model)
+        except admin.sites.AlreadyRegistered:
+            pass

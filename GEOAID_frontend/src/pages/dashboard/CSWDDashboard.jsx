@@ -311,6 +311,8 @@ function CSWDDashboard() {
     title: "",
     content: "",
     disaster_type_id: "",
+    date_from: "",
+    date_to: "",
   });
   const [isSubmittingReport, setIsSubmittingReport] = useState(false);
   const [reportFormError, setReportFormError] = useState("");
@@ -860,6 +862,15 @@ function CSWDDashboard() {
   const handleGenerateReport = async (e) => {
     e.preventDefault();
     setReportFormError("");
+
+    if (
+      reportForm.date_from &&
+      reportForm.date_to &&
+      reportForm.date_from > reportForm.date_to
+    ) {
+      setReportFormError("The start date must be on or before the end date.");
+      return;
+    }
 
     setIsSubmittingReport(true);
     try {
@@ -3098,6 +3109,32 @@ function CSWDDashboard() {
                       </option>
                     ))}
                   </select>
+                </div>
+
+                <div className="donation-form-field">
+                  <label htmlFor="report_date_from">Date From</label>
+                  <input
+                    id="report_date_from"
+                    type="date"
+                    value={reportForm.date_from}
+                    max={reportForm.date_to || undefined}
+                    onChange={(e) =>
+                      handleReportFieldChange("date_from", e.target.value)
+                    }
+                  />
+                </div>
+
+                <div className="donation-form-field">
+                  <label htmlFor="report_date_to">Date To</label>
+                  <input
+                    id="report_date_to"
+                    type="date"
+                    value={reportForm.date_to}
+                    min={reportForm.date_from || undefined}
+                    onChange={(e) =>
+                      handleReportFieldChange("date_to", e.target.value)
+                    }
+                  />
                 </div>
 
                 <div

@@ -837,6 +837,7 @@ function EvacuationMapScreen({ navigation, route }) {
         distance_km: result.distance_km,
         est_minutes: result.est_minutes,
         locationSource: src,
+        algorithm: json.algorithm || "haversine",
         riskAware: json.avoid_risk === true,
         isRecommended: center == null,
         legs: result.legs || [],
@@ -1008,8 +1009,11 @@ function EvacuationMapScreen({ navigation, route }) {
             </Text>
 
             <Text style={styles.routeBadgeNote}>
-              DRRM graph estimate (not road distance): {routeInfo.distance_km}{" "}
-              km · about {routeInfo.est_minutes} min, measured from the{" "}
+              {routeInfo.algorithm === "dijkstra"
+                ? "DRRM graph estimate (not road distance)"
+                : "Straight-line (Haversine) distance, not road distance"}
+              : {routeInfo.distance_km} km · about {routeInfo.est_minutes} min,
+              measured from the{" "}
               {routeInfo.locationSource === "live_gps"
                 ? "live GPS position"
                 : routeInfo.locationSource === "household_gps"
